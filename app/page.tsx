@@ -3,6 +3,7 @@
 import {
   ChevronDown,
   ChevronRight,
+  Download,
   FileText,
   FolderUp,
   Menu,
@@ -31,6 +32,7 @@ import type {
   UploadResponse,
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
+import { chatFilename, chatToMarkdown } from '@/lib/chat-export';
 import { summarizeUploads } from '@/lib/upload-summary';
 import {
   DESELECTED_KEY,
@@ -678,6 +680,22 @@ export default function Home() {
     setExpandedSources(new Set());
   };
 
+  // Saves the conversation as a Markdown file in the browser; nothing is sent anywhere.
+  const handleDownloadChat = () => {
+    if (messages.length === 0) return;
+    const now = new Date();
+    const url = URL.createObjectURL(
+      new Blob([chatToMarkdown(messages, now)], { type: 'text/markdown;charset=utf-8' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = chatFilename(now);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const toggleSources = (messageIndex: number) => {
     const newExpanded = new Set(expandedSources);
     if (newExpanded.has(messageIndex)) {
@@ -905,6 +923,14 @@ export default function Home() {
               title="New Chat"
             >
               <MessageSquarePlus className="w-5 h-5 text-slate-600" />
+            </button>
+            <button
+              onClick={handleDownloadChat}
+              disabled={messages.length === 0}
+              className="p-2 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+              title="Download chat"
+            >
+              <Download className="w-5 h-5 text-slate-600" />
             </button>
             <button
               onClick={() => setSettingsOpen(true)}
